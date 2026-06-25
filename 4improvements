@@ -1,4 +1,20 @@
-import { useState } from "react";
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mapa de Objetivos — Gestora de Projetos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', 'Segoe UI', sans-serif; background: #f9f9f7; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
 
 const OBJECTIVES = [
   {
@@ -63,17 +79,23 @@ const OBJECTIVES = [
   },
 ];
 
-export default function MapaObjetivos() {
-  const [expanded, setExpanded] = useState(null);
-  const [achievements, setAchievements] = useState({ 1: 1, 2: 1, 3: 1, 4: 1 });
-  const [teto, setTeto] = useState(300);
+const TETO_FIXO = 95;
+
+function fmt(n) {
+  return n.toFixed(2).replace(".", ",");
+}
+
+function App() {
+  const [expanded, setExpanded] = React.useState(null);
+  const [achievements, setAchievements] = React.useState({ 1: 1, 2: 1, 3: 1, 4: 1 });
+  const [teto] = React.useState(TETO_FIXO);
 
   const bonus = OBJECTIVES.reduce((acc, obj) => {
-    const pct = achievements[obj.id]; // 0, 0.5, or 1
-    return acc + teto * (obj.peso / 100) * pct;
+    return acc + teto * (obj.peso / 100) * achievements[obj.id];
   }, 0);
 
   const pctTotal = Math.round((bonus / teto) * 100);
+  const barColor = pctTotal === 100 ? "#3a5a00" : pctTotal >= 50 ? "#c8a000" : "#cc4444";
 
   return (
     <div style={{ fontFamily: "'Inter','Segoe UI',sans-serif", background: "#f9f9f7", minHeight: "100vh", padding: "32px 20px", color: "#1a1a1a" }}>
@@ -89,7 +111,7 @@ export default function MapaObjetivos() {
             <span style={{ color: "#c8f135", fontWeight: 400 }}>Gestora de Projetos — Bónus Mensal</span>
           </h1>
           <div style={{ marginTop: 14, fontSize: 12, opacity: 0.5, display: "flex", gap: 20 }}>
-            <span>Versão 1.0</span>
+            <span>Versão 1.1</span>
             <span>Junho 2025</span>
             <span>Revisão: Janeiro 2026</span>
           </div>
@@ -100,7 +122,7 @@ export default function MapaObjetivos() {
           <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.5, color: "#bbb", marginBottom: 12 }}>Mecanismo do bónus</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
             {[
-              ["Teto mensal", "2,5% da faturação média dos clientes sob gestão, calculado semestralmente (Jan e Jul) e congelado por 6 meses."],
+              ["Teto mensal fixo", `€ ${fmt(TETO_FIXO)} — valor acordado entre as partes e revisto semestralmente em Janeiro e Julho.`],
               ["Apuramento", "Mensal. Cada objetivo é avaliado no último dia útil do mês, com base em dados do ClickUp e checklist da Gestora."],
               ["Pagamento", "Até ao dia 10 do mês seguinte, com o processamento salarial. Bónus proporcional aos dias trabalhados em meses parciais."],
             ].map(([title, desc], i) => (
@@ -117,14 +139,12 @@ export default function MapaObjetivos() {
           <div style={{ paddingTop: 24, paddingBottom: 12, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.5, color: "#bbb" }}>
             Objetivos mensais
           </div>
-          {OBJECTIVES.map((obj, i) => {
+          {OBJECTIVES.map((obj) => {
             const isOpen = expanded === obj.id;
             return (
               <div key={obj.id} style={{ borderTop: "1px solid #f0f0ee", paddingTop: 16, paddingBottom: 16 }}>
-                <div
-                  onClick={() => setExpanded(isOpen ? null : obj.id)}
-                  style={{ display: "flex", alignItems: "flex-start", gap: 16, cursor: "pointer" }}
-                >
+                <div onClick={() => setExpanded(isOpen ? null : obj.id)}
+                  style={{ display: "flex", alignItems: "flex-start", gap: 16, cursor: "pointer" }}>
                   <div style={{ minWidth: 36, height: 36, borderRadius: "50%", background: obj.cor, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, marginTop: 2 }}>
                     {obj.id}
                   </div>
@@ -139,7 +159,6 @@ export default function MapaObjetivos() {
                   </div>
                   <div style={{ color: "#ccc", fontSize: 18, marginTop: 6 }}>{isOpen ? "▲" : "▼"}</div>
                 </div>
-
                 {isOpen && (
                   <div style={{ marginTop: 16, marginLeft: 52, background: "#f9f9f7", borderRadius: 8, padding: "16px 20px" }}>
                     <div style={{ marginBottom: 12 }}>
@@ -154,10 +173,7 @@ export default function MapaObjetivos() {
                       <div style={{ fontSize: 11, fontWeight: 600, color: "#999", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>Escala de apuramento</div>
                       <div style={{ display: "flex", gap: 8 }}>
                         {obj.escala.map((s, si) => (
-                          <div key={si} style={{
-                            flex: 1, background: si === 0 ? "#e8f5d8" : si === 1 ? "#fff8e0" : "#fdecea",
-                            borderRadius: 6, padding: "10px 12px", textAlign: "center"
-                          }}>
+                          <div key={si} style={{ flex: 1, background: si === 0 ? "#e8f5d8" : si === 1 ? "#fff8e0" : "#fdecea", borderRadius: 6, padding: "10px 12px", textAlign: "center" }}>
                             <div style={{ fontSize: 16, fontWeight: 700, color: si === 0 ? "#3a5a00" : si === 1 ? "#7a5800" : "#8a1a1a" }}>{s.label}</div>
                             <div style={{ fontSize: 11, color: "#666", marginTop: 4, lineHeight: 1.4 }}>{s.desc}</div>
                           </div>
@@ -175,19 +191,19 @@ export default function MapaObjetivos() {
         <div style={{ background: "#fff", borderRadius: "0 0 12px 12px", border: "1px solid #eee", borderTop: "none", padding: "24px 36px" }}>
           <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.5, color: "#bbb", marginBottom: 16 }}>Simulador de bónus mensal</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
-            <div>
-              <label style={{ fontSize: 12, color: "#888", display: "block", marginBottom: 6 }}>Teto mensal (€)</label>
-              <input
-                type="number"
-                value={teto}
-                onChange={e => setTeto(Number(e.target.value))}
-                style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #ddd", fontSize: 15, fontWeight: 600, outline: "none" }}
-              />
+            <div style={{ background: "#f9f9f7", borderRadius: 8, padding: "14px 16px" }}>
+              <div style={{ fontSize: 11, color: "#aaa", marginBottom: 4 }}>Teto mensal fixo</div>
+              <div style={{ fontSize: 26, fontWeight: 800, color: "#1a1a1a" }}>€ {fmt(teto)}</div>
             </div>
             <div style={{ background: "#f9f9f7", borderRadius: 8, padding: "12px 16px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-              <div style={{ fontSize: 11, color: "#aaa", marginBottom: 4 }}>Bónus calculado</div>
-              <div style={{ fontSize: 26, fontWeight: 800, color: "#1a1a1a" }}>€ {bonus.toFixed(2)}</div>
-              <div style={{ fontSize: 12, color: "#999" }}>{pctTotal}% do teto atingido</div>
+              <div style={{ fontSize: 11, color: "#aaa", marginBottom: 4 }}>Bónus do mês</div>
+              <div style={{ fontSize: 26, fontWeight: 800, color: "#1a1a1a" }}>€ {fmt(bonus)}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+                <div style={{ flex: 1, height: 6, background: "#eee", borderRadius: 99 }}>
+                  <div style={{ width: `${pctTotal}%`, height: "100%", background: barColor, borderRadius: 99, transition: "width 0.3s" }} />
+                </div>
+                <div style={{ fontSize: 12, color: "#999", minWidth: 36 }}>{pctTotal}%</div>
+              </div>
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -196,24 +212,19 @@ export default function MapaObjetivos() {
                 <div style={{ width: 24, height: 24, borderRadius: "50%", background: obj.cor, color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {obj.id}
                 </div>
-                <div style={{ fontSize: 13, color: "#444" }}>{obj.objetivo}</div>
+                <div style={{ fontSize: 13, color: "#444" }}>
+                  {obj.objetivo}
+                  <span style={{ fontSize: 12, color: "#bbb", marginLeft: 8 }}>
+                    +€ {fmt(teto * (obj.peso / 100) * achievements[obj.id])}
+                  </span>
+                </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   {[["0%", 0], ["50%", 0.5], ["100%", 1]].map(([label, val]) => (
-                    <button
-                      key={label}
+                    <button key={label}
                       onClick={() => setAchievements(prev => ({ ...prev, [obj.id]: val }))}
-                      style={{
-                        padding: "5px 12px",
-                        borderRadius: 6,
-                        border: "none",
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: "pointer",
+                      style={{ padding: "5px 12px", borderRadius: 6, border: "none", fontSize: 12, fontWeight: 600, cursor: "pointer",
                         background: achievements[obj.id] === val ? obj.cor : "#f0f0ee",
-                        color: achievements[obj.id] === val ? "#fff" : "#888",
-                        transition: "all 0.15s",
-                      }}
-                    >
+                        color: achievements[obj.id] === val ? "#fff" : "#888", transition: "all 0.15s" }}>
                       {label}
                     </button>
                   ))}
@@ -241,3 +252,8 @@ export default function MapaObjetivos() {
     </div>
   );
 }
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
